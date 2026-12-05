@@ -11,7 +11,9 @@
       }
       {
         "label" = "logout";
-        "action" = "loginctl terminate-user $USER";
+        # terminate-user leaves SDDM in a limbo state where the greeter never
+        # restarts; kill-session forces it to come back.
+        "action" = "loginctl kill-session $XDG_SESSION_ID";
         "text" = "Logout";
         "keybind" = "e";
       }

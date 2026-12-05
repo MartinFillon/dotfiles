@@ -4,12 +4,31 @@
 
 {
   pkgs,
+  lib,
   hostName,
   stateVersion,
   gpu,
   vncServer,
   ...
 }:
+let
+  # SDDM only lists sessions from packages registered in
+  # services.displayManager.sessionPackages, so the .desktop file needs
+  # `providedSessions` to be picked up.
+  vncClientSession =
+    (pkgs.writeTextDir "share/wayland-sessions/vnc-client.desktop" ''
+      [Desktop Entry]
+      Name=Second Screen (VNC)
+      Comment=Connect to Desktop PC
+      Exec=cage -s -- vncviewer -FullScreen -Shared desktop.local
+      Type=Application
+    '').overrideAttrs
+      (old: {
+        passthru = (old.passthru or { }) // {
+          providedSessions = [ "vnc-client" ];
+        };
+      });
+in
 {
   imports = [
     (import ./configuration/network.nix { hostName = hostName; })
@@ -68,10 +87,35 @@
 
     wayland = {
       enable = true;
+      # KWin gives the QML greeter layer-shell support and proper pointer
+      # input; Weston is the experimental default and often leaves the
+      # greeter without a working cursor/touchpad.
+      compositor = "kwin";
     };
     theme = "sddm-astronaut-theme";
-    extraPackages = [ pkgs.kdePackages.qtmultimedia ];
+    extraPackages = [
+      pkgs.kdePackages.qtmultimedia
+      pkgs.bibata-cursors
+    ];
+    settings.General = {
+      CursorTheme = "Bibata-Modern-Classic";
+      CursorSize = 24;
+    };
   };
+
+  # The greeter has its own input stack; Hyprland's touchpad settings do not
+  # apply there.
+  services.libinput = {
+    enable = true;
+    mouse.tapping = true;
+    touchpad = {
+      tapping = true;
+      tappingDragLock = true;
+    };
+  };
+
+  # Let the greeter open evdev nodes directly if logind handoff is not enough.
+  users.users.sddm.extraGroups = [ "input" ];
 
   hardware.graphics.enable = gpu;
 
@@ -88,15 +132,12 @@
     ++ lib.optionals (!vncServer) [
       tigervnc
       cage
-
-      (writeTextDir "share/wayland-sessions/vnc-client.desktop" ''
-        [Desktop Entry]
-        Name=Second Screen (VNC)
-        Comment=Connect to Desktop PC
-        Exec=cage -s -- vncviewer -FullScreen -Shared desktop.local
-        Type=Application
-      '')
+      vncClientSession
     ];
+
+  services.displayManager.sessionPackages = lib.optionals (!vncServer) [
+    vncClientSession
+  ];
 
   programs.steam = {
     enable = true;
@@ -106,6 +147,7 @@
 
   environment.pathsToLink = [
     "/share/applications"
+    "/share/wayland-sessions"
     "/share/xdg-desktop-portal-hyprland"
     "/share/zsh"
   ];
