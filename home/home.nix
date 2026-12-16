@@ -31,7 +31,7 @@ in
       htop
       nixfmt
       eza
-      floorp-bin
+      firefox
       bluetui
       jq
       nixd

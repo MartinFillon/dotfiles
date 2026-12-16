@@ -49,7 +49,7 @@
           name = "desktop";
           stateVersion = "26.05";
           gpu = true;
-          vncServer = true;
+          vncServer = false;
           username = "fexkoser";
           monitors = [
             {
