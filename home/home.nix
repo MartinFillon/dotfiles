@@ -1,7 +1,7 @@
 {
   pkgs,
   username,
-  vncServer,
+  floorp,
   ...
 }@inputs:
 let
@@ -26,12 +26,10 @@ in
   home.homeDirectory = homeDirectory;
 
   home.packages =
-    with pkgs;
-    [
+    (with pkgs; [
       htop
       nixfmt
       eza
-      firefox
       bluetui
       jq
       nixd
@@ -49,8 +47,8 @@ in
         ];
       })
       psmisc
-    ]
-    ++ (if vncServer then [ wayvnc ] else [ ]);
+    ])
+    ++ [ floorp.packages.${pkgs.stdenv.hostPlatform.system}.default ];
 
   programs.hyprshot = {
     enable = true;

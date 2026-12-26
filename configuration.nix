@@ -4,31 +4,11 @@
 
 {
   pkgs,
-  lib,
   hostName,
   stateVersion,
   gpu,
-  vncServer,
   ...
 }:
-let
-  # SDDM only lists sessions from packages registered in
-  # services.displayManager.sessionPackages, so the .desktop file needs
-  # `providedSessions` to be picked up.
-  vncClientSession =
-    (pkgs.writeTextDir "share/wayland-sessions/vnc-client.desktop" ''
-      [Desktop Entry]
-      Name=Second Screen (VNC)
-      Comment=Connect to Desktop PC
-      Exec=cage -s -- vncviewer -FullScreen -Shared desktop.local
-      Type=Application
-    '').overrideAttrs
-      (old: {
-        passthru = (old.passthru or { }) // {
-          providedSessions = [ "vnc-client" ];
-        };
-      });
-in
 {
   imports = [
     (import ./configuration/network.nix { hostName = hostName; })
@@ -123,20 +103,9 @@ in
   hardware.bluetooth.powerOnBoot = true; # powers up the default Bluetooth controller on boot
   hardware.enableAllFirmware = true;
 
-  environment.systemPackages =
-    with pkgs;
-    [
-      curl
-      sddm-astronaut
-    ]
-    ++ lib.optionals (!vncServer) [
-      tigervnc
-      cage
-      vncClientSession
-    ];
-
-  services.displayManager.sessionPackages = lib.optionals (!vncServer) [
-    vncClientSession
+  environment.systemPackages = with pkgs; [
+    curl
+    sddm-astronaut
   ];
 
   programs.steam = {

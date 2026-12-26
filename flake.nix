@@ -6,6 +6,7 @@
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    floorp.url = "github:Floorp-Projects/Floorp-Nix";
   };
 
   outputs =

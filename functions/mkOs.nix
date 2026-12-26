@@ -28,7 +28,8 @@ host: {
           username = host.username;
           vncServer = host.vncServer or false;
           monitors = host.monitors or [ ];
-          lib = lib;
+          inherit lib;
+          floorp = inputs.floorp;
         };
       }
     ];
